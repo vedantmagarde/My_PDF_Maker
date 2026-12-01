@@ -79,6 +79,66 @@ export class PdfMerger {
     return sorted.length > 0 ? sorted : Array.from({ length: totalPages }, (_, i) => i);
   }
 
+  static normalizePages(mergedDoc, pageSizeMode) {
+    const TARGET_WIDTH = 595.28;
+    const A4_HEIGHT = 841.89;
+
+    for (const page of mergedDoc.getPages()) {
+      try {
+        const cropBox = page.getCropBox();
+        if (!cropBox || cropBox.width <= 0 || cropBox.height <= 0) continue;
+
+        const rot = ((page.getRotation().angle % 360) + 360) % 360;
+        const swapped = rot === 90 || rot === 270;
+        const visualW = swapped ? cropBox.height : cropBox.width;
+        const visualH = swapped ? cropBox.width : cropBox.height;
+
+        if (pageSizeMode === 'uniform-width') {
+          const factor = TARGET_WIDTH / visualW;
+          if (Math.abs(factor - 1) < 0.001 && cropBox.x === 0 && cropBox.y === 0) {
+            continue;
+          }
+
+          if (cropBox.x !== 0 || cropBox.y !== 0) {
+            page.translateContent(-cropBox.x, -cropBox.y);
+          }
+          page.scaleContent(factor, factor);
+          page.scaleAnnotations(factor, factor);
+
+          const newW = cropBox.width * factor;
+          const newH = cropBox.height * factor;
+          page.setMediaBox(0, 0, newW, newH);
+          page.setCropBox(0, 0, newW, newH);
+          if (page.node.BleedBox()) page.setBleedBox(0, 0, newW, newH);
+          if (page.node.TrimBox()) page.setTrimBox(0, 0, newW, newH);
+          if (page.node.ArtBox()) page.setArtBox(0, 0, newW, newH);
+        } else if (pageSizeMode === 'a4') {
+          const factor = Math.min(TARGET_WIDTH / visualW, A4_HEIGHT / visualH);
+          const boxW = swapped ? A4_HEIGHT : TARGET_WIDTH;
+          const boxH = swapped ? TARGET_WIDTH : A4_HEIGHT;
+          const offsetX = (boxW - cropBox.width * factor) / 2;
+          const offsetY = (boxH - cropBox.height * factor) / 2;
+
+          if (cropBox.x !== 0 || cropBox.y !== 0) {
+            page.translateContent(-cropBox.x, -cropBox.y);
+          }
+          page.scaleContent(factor, factor);
+          page.scaleAnnotations(factor, factor);
+          if (offsetX !== 0 || offsetY !== 0) {
+            page.translateContent(offsetX, offsetY);
+          }
+
+          page.setMediaBox(0, 0, boxW, boxH);
+          page.setCropBox(0, 0, boxW, boxH);
+          if (page.node.BleedBox()) page.setBleedBox(0, 0, boxW, boxH);
+          if (page.node.TrimBox()) page.setTrimBox(0, 0, boxW, boxH);
+          if (page.node.ArtBox()) page.setArtBox(0, 0, boxW, boxH);
+        }
+      } catch (err) {
+      }
+    }
+  }
+
   static async merge({
     session,
     options = {},
@@ -94,6 +154,7 @@ export class PdfMerger {
       qualityMode = 'original',
       quality = 80,
       dpi = 'original',
+      pageSizeMode = 'uniform-width',
       title = '',
       author = '',
       encrypted = false,
@@ -137,6 +198,10 @@ export class PdfMerger {
         mergedDoc.addPage(page);
         totalPagesMerged++;
       }
+    }
+
+    if (pageSizeMode === 'uniform-width' || pageSizeMode === 'a4') {
+      this.normalizePages(mergedDoc, pageSizeMode);
     }
 
     if (title) mergedDoc.setTitle(title);

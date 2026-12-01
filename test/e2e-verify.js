@@ -340,6 +340,68 @@ async function runTests() {
     throw new Error('Merged PDF did not become ready for download');
   }
 
+  console.log('\n[7b/8] Testing Uniform Width Mobile Normalization & Upload Sequence...');
+  const normSessionId = 'norm-test-' + Date.now();
+  const docTiny = await PDFDocument.create();
+  docTiny.addPage([320, 240]);
+  const docWide = await PDFDocument.create();
+  docWide.addPage([1920, 1080]);
+  const docRot = await PDFDocument.create();
+  const rp = docRot.addPage([1080, 1920]);
+  rp.setRotation((await import('../server/node_modules/pdf-lib/cjs/index.js')).degrees(90));
+
+  const normForm = new FormData();
+  normForm.append('files', new Blob([await docTiny.save()], { type: 'application/pdf' }), 'zzz-first.pdf');
+  normForm.append('files', new Blob([await docWide.save()], { type: 'application/pdf' }), 'aaa-second.pdf');
+  normForm.append('files', new Blob([await docRot.save()], { type: 'application/pdf' }), 'mmm-third.pdf');
+
+  const normUpRes = await fetch(`${BASE_URL}/api/session/${normSessionId}/upload-pdfs`, {
+    method: 'POST',
+    body: normForm
+  });
+  const normUpData = await normUpRes.json();
+  if (!normUpData.uploaded || normUpData.uploaded.length !== 3) {
+    throw new Error('Normalization upload failed');
+  }
+  if (normUpData.uploaded[0].uploadSeq !== 1 || normUpData.uploaded[1].uploadSeq !== 2 || normUpData.uploaded[2].uploadSeq !== 3) {
+    throw new Error('Expected sequential uploadSeq 1,2,3, got: ' + JSON.stringify(normUpData.uploaded.map(u => u.uploadSeq)));
+  }
+
+  const normMergeRes = await fetch(`${BASE_URL}/api/session/${normSessionId}/start-merge-pdf`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      qualityMode: 'original',
+      pageSizeMode: 'uniform-width',
+      encrypted: false,
+      autoCleanupAfterDownload: true,
+      filename: 'uniform-width-merged.pdf'
+    })
+  });
+  const normMergeData = await normMergeRes.json();
+  let normBuf = null;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    await new Promise(r => setTimeout(r, 200));
+    const dlRes = await fetch(`${BASE_URL}/api/session/${normSessionId}/download-merged-pdf/${normMergeData.fileId}`);
+    if (dlRes.status === 200) {
+      normBuf = Buffer.from(await dlRes.arrayBuffer());
+      break;
+    }
+  }
+  if (!normBuf) throw new Error('Uniform width merged PDF download timed out');
+  const normOutDoc = await PDFDocument.load(normBuf);
+  for (let i = 0; i < normOutDoc.getPageCount(); i++) {
+    const p = normOutDoc.getPage(i);
+    const rot = ((p.getRotation().angle % 360) + 360) % 360;
+    const sz = p.getCropBox();
+    const visW = (rot === 90 || rot === 270) ? sz.height : sz.width;
+    if (Math.abs(visW - 595.28) > 0.5) {
+      throw new Error(`Expected page ${i + 1} visual width 595.28, got ${visW}`);
+    }
+  }
+  console.log('✓ Uniform Width mobile normalization verified across 320px, 1920px, and rotated pages (all 595.28pt wide).');
+  console.log('✓ First-come uploadSeq (1, 2, 3) verified.');
+
   console.log('\n[8/8] Testing 4-Layer Automatic Cleanup Architecture...');
 
   const cleanupRes = await fetch(`${BASE_URL}/api/session/${sessionId}/cleanup`, { method: 'POST' });

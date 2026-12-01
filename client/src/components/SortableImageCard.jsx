@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { RotateCw, X, Eye, HardDrive, Cpu, AlertCircle, GripVertical } from 'lucide-react';
@@ -7,13 +7,30 @@ import { formatBytes } from '../utils/helpers';
 export default function SortableImageCard({
   image,
   index,
+  totalCount,
   isSelected,
   onToggleSelect,
+  onMoveToPosition,
   onQuickRotate,
   onDelete,
   onOpenLightbox,
   isDuplicate
 }) {
+  const [posInput, setPosInput] = useState(String(index + 1));
+
+  useEffect(() => {
+    setPosInput(String(index + 1));
+  }, [index]);
+
+  const commitPosition = () => {
+    const parsed = parseInt(posInput, 10);
+    if (!isNaN(parsed) && parsed >= 1 && onMoveToPosition && parsed !== index + 1) {
+      onMoveToPosition(image.id, parsed);
+    } else {
+      setPosInput(String(index + 1));
+    }
+  };
+
   const {
     attributes,
     listeners,
@@ -41,7 +58,7 @@ export default function SortableImageCard({
       }`}
     >
       <div className="flex items-center justify-between px-2.5 py-1.5 bg-slate-950/60 border-b border-slate-800/80 text-[11px]">
-        <div className="flex items-center space-x-1.5">
+        <div className="flex items-center space-x-1">
           <button
             {...attributes}
             {...listeners}
@@ -50,9 +67,22 @@ export default function SortableImageCard({
           >
             <GripVertical className="w-3.5 h-3.5" />
           </button>
-          <span className="font-bold text-xs text-brand-400">
-            Page {index + 1}
-          </span>
+          <span className="font-bold text-xs text-brand-400">P</span>
+          <input
+            type="number"
+            min="1"
+            max={totalCount || 9999}
+            value={posInput}
+            onChange={(e) => setPosInput(e.target.value)}
+            onBlur={commitPosition}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              }
+            }}
+            title="Serial page number (type a number and press Enter to move)"
+            className="w-10 bg-slate-900 border border-slate-700/80 rounded px-1 py-0.5 text-xs font-bold text-brand-400 font-mono text-center focus:outline-none focus:border-brand-500"
+          />
         </div>
 
         <div className="flex items-center space-x-2">

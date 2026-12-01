@@ -48,7 +48,8 @@ router.post('/:sessionId/upload', upload.array('files'), async (req, res) => {
         rotation: imageItem.rotation,
         crop: imageItem.crop,
         hash: imageItem.hash,
-        uploadedAt: imageItem.uploadedAt
+        uploadedAt: imageItem.uploadedAt,
+        uploadSeq: imageItem.uploadSeq
       });
     } catch (err) {
       console.error(`Error processing uploaded file ${file.originalname}:`, err);
@@ -96,7 +97,8 @@ router.post('/:sessionId/upload-pdfs', upload.array('files'), async (req, res) =
         pageRange: pdfItem.pageRange,
         rotation: pdfItem.rotation,
         storage: pdfItem.storage,
-        uploadedAt: pdfItem.uploadedAt
+        uploadedAt: pdfItem.uploadedAt,
+        uploadSeq: pdfItem.uploadSeq
       });
     } catch (err) {
       console.error(`Error processing uploaded PDF ${file.originalname}:`, err);

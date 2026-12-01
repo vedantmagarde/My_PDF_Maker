@@ -140,14 +140,15 @@ export default function PdfControlsSidebar({
               onChange={(e) => setPdfOptions({ ...pdfOptions, pageSize: e.target.value })}
               className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
             >
-              <option value="fit">Fit to Image (Auto)</option>
+              <option value="uniform-width">Uniform Width (Mobile Friendly)</option>
+              <option value="fit">Fit to Image (Original Pixels)</option>
               <option value="a4">A4 (210 × 297 mm)</option>
               <option value="letter">US Letter (8.5 × 11 in)</option>
               <option value="legal">Legal (8.5 × 14 in)</option>
             </select>
           </div>
 
-          {pdfOptions.pageSize !== 'fit' && (
+          {pdfOptions.pageSize !== 'fit' && pdfOptions.pageSize !== 'uniform-width' && (
             <div className="flex items-center justify-between text-xs">
               <span className="text-slate-400">Orientation:</span>
               <select

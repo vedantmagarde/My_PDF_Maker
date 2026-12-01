@@ -136,6 +136,30 @@ export default function PdfMergeSidebar({
         )}
       </div>
 
+      <div className="space-y-2.5">
+        <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block">
+          Page Size & Mobile Fit
+        </label>
+
+        <select
+          value={mergeOptions.pageSizeMode || 'uniform-width'}
+          onChange={(e) => setMergeOptions({ ...mergeOptions, pageSizeMode: e.target.value })}
+          className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500 cursor-pointer"
+        >
+          <option value="uniform-width">Uniform Width (Mobile Friendly)</option>
+          <option value="a4">Standard A4 Portrait (Fit & Center)</option>
+          <option value="original">Keep Original Mixed Page Sizes</option>
+        </select>
+
+        <p className="text-[11px] text-slate-400 bg-slate-950/60 p-2 rounded-lg border border-slate-800/80 leading-relaxed">
+          {(mergeOptions.pageSizeMode || 'uniform-width') === 'uniform-width'
+            ? 'Scales all pages to the exact same width (keeping height proportional) so mobile portrait mode fits cleanly with zero left/right sliding.'
+            : mergeOptions.pageSizeMode === 'a4'
+              ? 'Centers every page proportionally inside uniform printable A4 portrait sheets.'
+              : 'Keeps original page dimensions from each PDF (may require horizontal scrolling on mobile if sizes differ).'}
+        </p>
+      </div>
+
       <div className="space-y-3">
         <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
           Output & Metadata

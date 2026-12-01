@@ -105,10 +105,25 @@ export class PdfGenerator {
 
       let pageW = 0;
       let pageH = 0;
+      let drawW = imgW;
+      let drawH = imgH;
 
       if (pageSize === 'fit') {
         pageW = imgW + marginPt * 2;
         pageH = imgH + marginPt * 2;
+        drawW = imgW;
+        drawH = imgH;
+        doc.addPage({
+          size: [pageW, pageH],
+          margins: { top: 0, bottom: 0, left: 0, right: 0 }
+        });
+      } else if (pageSize === 'uniform-width') {
+        pageW = 595.28;
+        const targetContentW = Math.max(10, pageW - marginPt * 2);
+        const scale = targetContentW / imgW;
+        drawW = targetContentW;
+        drawH = imgH * scale;
+        pageH = drawH + marginPt * 2;
         doc.addPage({
           size: [pageW, pageH],
           margins: { top: 0, bottom: 0, left: 0, right: 0 }
@@ -145,13 +160,7 @@ export class PdfGenerator {
       const availW = pageW - marginPt * 2;
       const availH = pageH - marginPt * 2;
 
-      let drawW = imgW;
-      let drawH = imgH;
-
-      if (pageSize === 'fit') {
-        drawW = imgW;
-        drawH = imgH;
-      } else {
+      if (pageSize !== 'fit' && pageSize !== 'uniform-width') {
         const scale = Math.min(availW / imgW, availH / imgH);
         drawW = imgW * scale;
         drawH = imgH * scale;

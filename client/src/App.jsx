@@ -13,7 +13,7 @@ import PdfUploadZone from './components/PdfUploadZone';
 import PdfMergeGrid from './components/PdfMergeGrid';
 import PdfMergeSidebar from './components/PdfMergeSidebar';
 
-import { naturalSort, sortByDate, sortBySize } from './utils/helpers';
+import { naturalSort, sortByDate, sortBySize, sortByUploadOrder } from './utils/helpers';
 
 export default function App() {
   const [sessionId] = useState(() => {
@@ -35,12 +35,17 @@ export default function App() {
 
   const [images, setImages] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [sortOption, setSortOption] = useState('name-asc');
+  const [sortOption, setSortOption] = useState('upload-asc');
   const [activeLightboxId, setActiveLightboxId] = useState(null);
 
   const [pdfs, setPdfs] = useState([]);
   const [selectedPdfIds, setSelectedPdfIds] = useState([]);
-  const [pdfSortOption, setPdfSortOption] = useState('name-asc');
+  const [pdfSortOption, setPdfSortOption] = useState('upload-asc');
+
+  const sortOptionRef = useRef(sortOption);
+  sortOptionRef.current = sortOption;
+  const pdfSortOptionRef = useRef(pdfSortOption);
+  pdfSortOptionRef.current = pdfSortOption;
 
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ uploaded: 0, total: 0, percent: 0 });
@@ -50,7 +55,7 @@ export default function App() {
   const [generationProgress, setGenerationProgress] = useState({ isBuilding: false, current: 0, total: 0, percent: 0 });
 
   const [pdfOptions, setPdfOptions] = useState({
-    pageSize: 'fit',
+    pageSize: 'uniform-width',
     orientation: 'auto',
     margin: 'none',
     background: 'white',
@@ -72,6 +77,7 @@ export default function App() {
     qualityMode: 'original',
     quality: 80,
     dpi: 'original',
+    pageSizeMode: 'uniform-width',
     filename: `merged-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.pdf`,
     title: '',
     author: '',
@@ -202,9 +208,15 @@ export default function App() {
         if (response.ok) {
           const result = await response.json();
           if (result.uploaded && result.uploaded.length > 0) {
+            const activeSort = sortOptionRef.current;
             setImages((prev) => {
               const updated = [...prev, ...result.uploaded];
-              return applySort(updated, sortOption);
+              if (activeSort === 'upload-asc' || activeSort === 'custom') {
+                return updated;
+              }
+              const sorted = applySort(updated, activeSort);
+              queueMicrotask(() => syncReorder(sorted));
+              return sorted;
             });
           }
         }
@@ -230,6 +242,10 @@ export default function App() {
 
   const applySort = (list, option) => {
     switch (option) {
+      case 'upload-asc':
+        return sortByUploadOrder(list, 'asc');
+      case 'upload-desc':
+        return sortByUploadOrder(list, 'desc');
       case 'name-asc':
         return naturalSort(list, 'asc');
       case 'name-desc':
@@ -242,6 +258,7 @@ export default function App() {
         return sortBySize(list, 'desc');
       case 'size-asc':
         return sortBySize(list, 'asc');
+      case 'custom':
       default:
         return list;
     }
@@ -255,8 +272,24 @@ export default function App() {
   };
 
   const handleReorder = (newImages) => {
+    setSortOption('custom');
     setImages(newImages);
     syncReorder(newImages);
+  };
+
+  const handleMoveImageToPosition = (imageId, targetPosition) => {
+    const oldIndex = images.findIndex((img) => img.id === imageId);
+    if (oldIndex === -1) return;
+    const clampedPos = Math.max(1, Math.min(images.length, targetPosition));
+    const newIndex = clampedPos - 1;
+    if (oldIndex === newIndex) return;
+
+    const reordered = [...images];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+    setSortOption('custom');
+    setImages(reordered);
+    syncReorder(reordered);
   };
 
   const syncReorder = async (list) => {
@@ -388,9 +421,15 @@ export default function App() {
         if (response.ok) {
           const result = await response.json();
           if (result.uploaded && result.uploaded.length > 0) {
+            const activeSort = pdfSortOptionRef.current;
             setPdfs((prev) => {
               const updated = [...prev, ...result.uploaded];
-              return applyPdfSort(updated, pdfSortOption);
+              if (activeSort === 'upload-asc' || activeSort === 'custom') {
+                return updated;
+              }
+              const sorted = applyPdfSort(updated, activeSort);
+              queueMicrotask(() => syncPdfReorder(sorted));
+              return sorted;
             });
           }
         }
@@ -411,6 +450,10 @@ export default function App() {
 
   const applyPdfSort = (list, option) => {
     switch (option) {
+      case 'upload-asc':
+        return sortByUploadOrder(list, 'asc');
+      case 'upload-desc':
+        return sortByUploadOrder(list, 'desc');
       case 'name-asc':
         return naturalSort(list, 'asc');
       case 'name-desc':
@@ -423,6 +466,7 @@ export default function App() {
         return sortBySize(list, 'desc');
       case 'size-asc':
         return sortBySize(list, 'asc');
+      case 'custom':
       default:
         return list;
     }
@@ -436,8 +480,24 @@ export default function App() {
   };
 
   const handlePdfReorder = (newPdfs) => {
+    setPdfSortOption('custom');
     setPdfs(newPdfs);
     syncPdfReorder(newPdfs);
+  };
+
+  const handleMovePdfToPosition = (pdfId, targetPosition) => {
+    const oldIndex = pdfs.findIndex((p) => p.id === pdfId);
+    if (oldIndex === -1) return;
+    const clampedPos = Math.max(1, Math.min(pdfs.length, targetPosition));
+    const newIndex = clampedPos - 1;
+    if (oldIndex === newIndex) return;
+
+    const reordered = [...pdfs];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+    setPdfSortOption('custom');
+    setPdfs(reordered);
+    syncPdfReorder(reordered);
   };
 
   const syncPdfReorder = async (list) => {
@@ -692,6 +752,7 @@ export default function App() {
                 selectedIds={selectedIds}
                 setSelectedIds={setSelectedIds}
                 onReorder={handleReorder}
+                onMoveToPosition={handleMoveImageToPosition}
                 onQuickRotate={handleQuickRotate}
                 onDeleteImage={handleDeleteImage}
                 onBulkRotate={handleBulkRotate}
@@ -727,6 +788,7 @@ export default function App() {
                 selectedIds={selectedPdfIds}
                 setSelectedIds={setSelectedPdfIds}
                 onReorder={handlePdfReorder}
+                onMoveToPosition={handleMovePdfToPosition}
                 onQuickRotate={handleQuickRotatePdf}
                 onUpdatePageRange={handleUpdatePdfPageRange}
                 onDeletePdf={handleDeletePdf}

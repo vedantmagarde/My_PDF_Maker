@@ -88,7 +88,8 @@ router.get('/:sessionId/images', (req, res) => {
     rotation: img.rotation,
     crop: img.crop,
     hash: img.hash,
-    uploadedAt: img.uploadedAt
+    uploadedAt: img.uploadedAt,
+    uploadSeq: img.uploadSeq
   }));
 
   res.json({ images });
@@ -183,7 +184,8 @@ router.get('/:sessionId/pdfs', (req, res) => {
     pageRange: pdf.pageRange,
     rotation: pdf.rotation,
     storage: pdf.storage,
-    uploadedAt: pdf.uploadedAt
+    uploadedAt: pdf.uploadedAt,
+    uploadSeq: pdf.uploadSeq
   }));
 
   res.json({ pdfs });

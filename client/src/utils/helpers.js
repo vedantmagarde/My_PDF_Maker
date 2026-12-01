@@ -16,10 +16,23 @@ export function naturalSort(items, direction = 'asc') {
   });
 }
 
+export function sortByUploadOrder(items, direction = 'asc') {
+  return [...items].sort((a, b) => {
+    const seqA = a.uploadSeq ?? a.uploadedAt ?? 0;
+    const seqB = b.uploadSeq ?? b.uploadedAt ?? 0;
+    return direction === 'asc' ? seqA - seqB : seqB - seqA;
+  });
+}
+
 export function sortByDate(items, direction = 'desc') {
   return [...items].sort((a, b) => {
     const timeA = a.uploadedAt || 0;
     const timeB = b.uploadedAt || 0;
+    if (timeA === timeB) {
+      const seqA = a.uploadSeq ?? 0;
+      const seqB = b.uploadSeq ?? 0;
+      return direction === 'desc' ? seqB - seqA : seqA - seqB;
+    }
     return direction === 'desc' ? timeB - timeA : timeA - timeB;
   });
 }

@@ -28,6 +28,7 @@ export default function ImageGrid({
   selectedIds,
   setSelectedIds,
   onReorder,
+  onMoveToPosition,
   onQuickRotate,
   onDeleteImage,
   onBulkRotate,
@@ -159,6 +160,9 @@ export default function ImageGrid({
             onChange={(e) => onSortChange(e.target.value)}
             className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:border-brand-500 cursor-pointer"
           >
+            <option value="upload-asc">Upload Order (First Come, First Served)</option>
+            <option value="upload-desc">Upload Order (Last Uploaded First)</option>
+            <option value="custom">Custom / Serial Sequence</option>
             <option value="name-asc">Name (A → Z) Alphanumeric</option>
             <option value="name-desc">Name (Z → A) Alphanumeric</option>
             <option value="date-desc">Date (Newest First)</option>
@@ -184,8 +188,10 @@ export default function ImageGrid({
                 key={image.id}
                 image={image}
                 index={index}
+                totalCount={images.length}
                 isSelected={selectedIds.includes(image.id)}
                 onToggleSelect={handleToggleSelect}
+                onMoveToPosition={onMoveToPosition}
                 onQuickRotate={onQuickRotate}
                 onDelete={onDeleteImage}
                 onOpenLightbox={onOpenLightbox}

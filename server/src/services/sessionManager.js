@@ -11,9 +11,11 @@ class Session {
 
     this.images = new Map();
     this.imageOrder = [];
+    this.nextImageSeq = 1;
 
     this.pdfs = new Map();
     this.pdfOrder = [];
+    this.nextPdfSeq = 1;
 
     this.createdAt = Date.now();
     this.lastActive = Date.now();
@@ -46,6 +48,9 @@ class Session {
   }
 
   addImage(imageItem) {
+    if (imageItem.uploadSeq === undefined) {
+      imageItem.uploadSeq = this.nextImageSeq++;
+    }
     this.images.set(imageItem.id, imageItem);
     if (!this.imageOrder.includes(imageItem.id)) {
       this.imageOrder.push(imageItem.id);
@@ -117,6 +122,9 @@ class Session {
   }
 
   addPdf(pdfItem) {
+    if (pdfItem.uploadSeq === undefined) {
+      pdfItem.uploadSeq = this.nextPdfSeq++;
+    }
     this.pdfs.set(pdfItem.id, pdfItem);
     if (!this.pdfOrder.includes(pdfItem.id)) {
       this.pdfOrder.push(pdfItem.id);
