@@ -1,0 +1,18 @@
+{
+  "name": "offline-image-to-pdf-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-First Offline Image-to-PDF Studio",
+  "scripts": {
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "test": "node test/run-test.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

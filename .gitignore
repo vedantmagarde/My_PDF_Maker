@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Production build & caches
+client/dist/
+.vite/
+
+# Ephemeral session storage & temp artifacts
+.temp-sessions/
+server/.temp-sessions/
+test/fixtures/
+server/test-out.pdf
+*.log
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
